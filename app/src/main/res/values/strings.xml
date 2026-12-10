@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">KeySwap</string>
+    <string name="accessibility_description">Permite detectar botones físicos y aplicar reasignaciones de mando configuradas por el usuario.</string>
+</resources>
