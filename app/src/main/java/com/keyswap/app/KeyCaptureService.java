@@ -3,23 +3,15 @@ package com.keyswap.app;
 import android.accessibilityservice.AccessibilityService;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.RemoteException;
 import android.view.KeyEvent;
-
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.util.Map;
-
-import rikka.shizuku.Shizuku;
 
 public class KeyCaptureService extends AccessibilityService {
     public static final String ACTION_DETECTED = "com.keyswap.ACTION_DETECTED";
 
     @Override
     public boolean onKeyEvent(KeyEvent event) {
-        if (event == null) return false;
-
-        // Emitir una sola detección por pulsación; no capturar la repetición al mantener.
-        if (event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() != 0) {
+        if (event == null || event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() != 0) {
             return false;
         }
 
@@ -33,34 +25,18 @@ public class KeyCaptureService extends AccessibilityService {
         int targetCode = prefs.getInt("map_" + sourceCode, -1);
         if (targetCode == -1) return false;
 
-        // El evento original se consume. Shizuku ejecuta la inyección como shell,
-        // sin root, después de que el usuario inicia Shizuku mediante depuración inalámbrica.
-        if (!Shizuku.pingBinder() || Shizuku.checkSelfPermission() != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            sendStatus("Shizuku no está conectado o no tiene permiso.");
+        // Consumir la tecla original y pedir al UserService (UID shell por ADB) la simulación.
+        IKeySwapService remote = MainActivity.inputService;
+        if (remote == null) {
+            sendStatus("Shizuku UserService no está conectado. Abre KeySwap y conecta Shizuku.");
             return true;
         }
-
         try {
-            String keyName = "KEYCODE_" + KeyEvent.keyCodeToString(targetCode)
-                    .replace("KEYCODE_", "");
-            Process process = Shizuku.newProcess(
-                    new String[]{"sh", "-c", "input keyevent " + targetCode},
-                    null,
-                    null
-            );
-            new Thread(() -> {
-                try {
-                    int result = process.waitFor();
-                    if (result != 0) sendStatus("Android no aceptó el botón simulado (" + result + ").");
-                } catch (InterruptedException ignored) {
-                    Thread.currentThread().interrupt();
-                }
-            }).start();
-            return true;
-        } catch (Exception e) {
-            sendStatus("No se pudo simular el botón: " + e.getMessage());
-            return true;
+            remote.sendKeyEvent(targetCode);
+        } catch (RemoteException e) {
+            sendStatus("No se pudo enviar el botón simulado: " + e.getMessage());
         }
+        return true;
     }
 
     private void sendStatus(String message) {

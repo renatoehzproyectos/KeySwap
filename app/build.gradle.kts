@@ -4,6 +4,8 @@ android {
     namespace = "com.keyswap.app"
     compileSdk = 35
 
+    buildFeatures { aidl = true }
+
     defaultConfig {
         applicationId = "com.keyswap.app"
         minSdk = 26

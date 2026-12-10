@@ -3,6 +3,7 @@ package com.keyswap.app;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.*;
+import android.os.IBinder;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -17,6 +18,21 @@ import java.util.*;
 import rikka.shizuku.Shizuku;
 
 public class MainActivity extends Activity {
+    public static volatile IKeySwapService inputService;
+    private boolean userServiceBinding = false;
+    private Shizuku.UserServiceArgs userServiceArgs;
+    private final ServiceConnection userServiceConnection = new ServiceConnection() {
+        @Override public void onServiceConnected(ComponentName name, IBinder binder) {
+            inputService = IKeySwapService.Stub.asInterface(binder);
+            userServiceBinding = true;
+            refreshShizuku();
+        }
+        @Override public void onServiceDisconnected(ComponentName name) {
+            inputService = null;
+            userServiceBinding = false;
+            refreshShizuku();
+        }
+    };
     private static final int SHIZUKU_REQUEST = 71;
     private static final int MODE_NONE = 0, MODE_FIRST = 1, MODE_SECOND = 2;
     private int captureMode = MODE_NONE;
@@ -118,13 +134,37 @@ public class MainActivity extends Activity {
 
     private void refreshShizuku() {
         if (shizukuStatus == null) return;
-        if (!Shizuku.pingBinder()) shizukuStatus.setText("Shizuku desconectado · inicia el servicio ADB");
-        else if (Shizuku.checkSelfPermission() == android.content.pm.PackageManager.PERMISSION_GRANTED)
-            shizukuStatus.setText("● Shizuku conectado y autorizado");
-        else shizukuStatus.setText("Shizuku detectado · falta conceder permiso");
+        if (!Shizuku.pingBinder()) {
+            inputService = null;
+            shizukuStatus.setText("Shizuku desconectado · inicia el servicio ADB");
+            return;
+        }
+        if (Shizuku.checkSelfPermission() != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            shizukuStatus.setText("Shizuku detectado · falta conceder permiso");
+            return;
+        }
+        if (inputService != null) {
+            shizukuStatus.setText("● Shizuku conectado · servicio shell listo (sin root)");
+            return;
+        }
+        shizukuStatus.setText("Shizuku autorizado · iniciando servicio shell…");
+        if (!userServiceBinding) {
+            try {
+                userServiceArgs = new Shizuku.UserServiceArgs(
+                        new ComponentName(getApplicationContext(), PrivilegedInputService.class))
+                        .daemon(false)
+                        .processNameSuffix("keyswitch")
+                        .version(1);
+                userServiceBinding = true;
+                Shizuku.bindUserService(userServiceArgs, userServiceConnection);
+            } catch (Exception e) {
+                userServiceBinding = false;
+                shizukuStatus.setText("No se pudo iniciar UserService: " + e.getMessage());
+            }
+        }
     }
 
-    private void startCapture() {
+        private void startCapture() {
         if (!Shizuku.pingBinder() || Shizuku.checkSelfPermission() != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             Toast.makeText(this,"Configura y autoriza Shizuku primero.",Toast.LENGTH_LONG).show(); return;
         }

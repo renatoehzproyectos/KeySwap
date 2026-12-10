@@ -44,4 +44,4 @@ También se compila automáticamente al hacer push a `main`.
 - Intercambio bidireccional.
 - Inyección de evento de destino a través de Shizuku.
 
-La app es una primera versión funcional de la interfaz y del flujo de configuración; la compatibilidad real de filtrado/inyección debe validarse en el Edge 50 Ultra con el mando y juego concretos. No se debe anunciar como compatible con todos los juegos hasta completar esas pruebas.
+La app implementa detección mediante AccessibilityService y ejecución de la simulación a través de un Shizuku UserService con identidad shell (UID 2000 cuando Shizuku se inicia por ADB). La compatibilidad real de filtrado/inyección debe validarse en el Edge 50 Ultra con el mando y juego concretos. Algunos juegos pueden ignorar los eventos simulados por `input keyevent`, que son eventos de tecla y no garantizan conservar el origen HID de un mando.
