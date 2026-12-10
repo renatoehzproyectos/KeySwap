@@ -79,8 +79,7 @@ public class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true); scroll.addView(root); setContentView(scroll);
 
         TextView brand = label("●  KEYSWAP", 13, 0xffa99cff); brand.setTypeface(null, Typeface.BOLD); root.addView(brand);
-        TextView title = label("Tu mando.
-Tus reglas.", 34, white); title.setTypeface(null, Typeface.BOLD); root.addView(title, lp(-1,-2,18));
+        TextView title = label("Tu mando.\\nTus reglas.", 34, white); title.setTypeface(null, Typeface.BOLD); root.addView(title, lp(-1,-2,18));
         root.addView(label("Reasigna botones de tu control Bluetooth.", 14, muted), lp(-1,-2,8));
 
         LinearLayout connection = column(); connection.setPadding(dp(17),dp(17),dp(17),dp(17)); connection.setBackground(shape(panel,20)); root.addView(connection,lp(-1,-2,25));
